@@ -8,6 +8,46 @@ namespace PC_HardwareMonitoring.ViewModels.Home
 {
 	public partial class HomeViewModel : ViewModelBase
 	{
+		private int selectedTabIndex;
+		private bool isActive;
+
+		public int SelectedTabIndex
+		{
+			get => selectedTabIndex;
+			set
+			{
+				if (SetProperty(ref selectedTabIndex, value) && isActive)
+				{
+					SetPollingActive(false);
+					GetPollingTab(value)?.SetActive(true);
+				}
+			}
+		}
+
+		public void SetActive(bool active)
+		{
+			if (isActive == active) return;
+			isActive = active;
+			SetPollingActive(false);
+			if (active) GetPollingTab(SelectedTabIndex)?.SetActive(true);
+		}
+
+		private void SetPollingActive(bool active)
+		{
+			HomeTabVM.SetActive(active);
+			CPUTabVM.SetActive(active);
+			GPUTabVM.SetActive(active);
+			MotherboardTabVM.SetActive(active);
+		}
+
+		private IActivePolling? GetPollingTab(int index) => index switch
+		{
+			0 => HomeTabVM,
+			1 => CPUTabVM,
+			2 => GPUTabVM,
+			4 => MotherboardTabVM,
+			_ => null
+		};
 		// Private constructor to enforce singleton pattern.
 		private HomeViewModel() { }
 

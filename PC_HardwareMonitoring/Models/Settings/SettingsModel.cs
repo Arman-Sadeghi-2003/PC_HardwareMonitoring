@@ -1,6 +1,7 @@
 ﻿using PC_HardwareMonitoring.Tools.Helpers;
 using System.Collections.Generic;
 using System.Linq;
+using System;
 using System.Xml.Serialization;
 
 namespace PC_HardwareMonitoring.Models.Settings
@@ -40,7 +41,12 @@ namespace PC_HardwareMonitoring.Models.Settings
 			"5s",
 		};
 
-		public int SelectedRefreshInterval { get; set; }
+		private int selectedRefreshInterval = 1;
+		public int SelectedRefreshInterval
+		{
+			get => selectedRefreshInterval;
+			set => selectedRefreshInterval = Math.Clamp(value, 1, RefreshIntervals.Count);
+		}
 
 		#endregion Advanced
 

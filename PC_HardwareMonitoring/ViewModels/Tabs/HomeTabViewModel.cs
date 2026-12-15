@@ -1,4 +1,4 @@
-﻿/// <summary>
+/// <summary>
 /// ViewModel for the Home tab.
 /// </summary>
 using Avalonia.Threading; // Added
@@ -9,11 +9,12 @@ using PC_HardwareMonitoring.Tools.HW;         // Added
 using PC_HardwareMonitoring.ViewModels.Commons;
 using System;               // Added
 using System.Collections.Generic; // Added
-using System.Linq;          // Added
+using System.Linq;
+using System.Threading.Tasks;          // Added
 
 namespace PC_HardwareMonitoring.ViewModels.Tabs
 {
-	public partial class HomeTabViewModel : ViewModelBase
+	public partial class HomeTabViewModel : ViewModelBase, IActivePolling
 	{
 		[ObservableProperty]
 		private ChartViewModel _cpuTemperatureChart;
@@ -21,8 +22,8 @@ namespace PC_HardwareMonitoring.ViewModels.Tabs
 		[ObservableProperty]
 		private ChartViewModel _gpuTemperatureChart;
 
-		private readonly List<double> cpuTemperatureHistory = new();
-		private readonly List<double> gpuTemperatureHistory = new();
+		private readonly List<double?> cpuTemperatureHistory = new();
+		private readonly List<double?> gpuTemperatureHistory = new();
 		private readonly List<string> chartLabels = new();
 		private const int MaxDataPoints = 30;
 		private long timeStampCounter = 0; // Changed to long for potentially long running apps
@@ -37,7 +38,7 @@ namespace PC_HardwareMonitoring.ViewModels.Tabs
 			timer = new DispatcherTimer();
 			timer.Interval = TimeSpan.FromSeconds(SettingsModel.Instance.SelectedRefreshInterval);
 			timer.Tick += Timer_Tick;
-			timer.Start();
+
 		}
 
 		/// <summary>
@@ -47,8 +48,8 @@ namespace PC_HardwareMonitoring.ViewModels.Tabs
 		{
 			for (int i = 0; i < MaxDataPoints; i++)
 			{
-				cpuTemperatureHistory.Add(0);
-				gpuTemperatureHistory.Add(0);
+				cpuTemperatureHistory.Add(null);
+				gpuTemperatureHistory.Add(null);
 				chartLabels.Add(string.Empty); // Initialize with empty strings or sequence
 			}
 			// Initialize timeStampCounter to fill labels correctly for the first display
@@ -58,27 +59,41 @@ namespace PC_HardwareMonitoring.ViewModels.Tabs
             }
 
 			CpuTemperatureChart = new ChartViewModel(
-				new List<double>(cpuTemperatureHistory),
+				new List<double?>(cpuTemperatureHistory),
 				"CPU Temperature (°C)",
 				new List<string>(chartLabels),
 				"CPU Package Temp");
 
 			GpuTemperatureChart = new ChartViewModel(
-				new List<double>(gpuTemperatureHistory),
+				new List<double?>(gpuTemperatureHistory),
 				"GPU Temperature (°C)",
 				new List<string>(chartLabels),
 				"GPU Core Temp");
 		}
 
-		private void Timer_Tick(object? sender, EventArgs e)
+		private bool isActive;
+        private bool isPolling;
+
+        public void SetActive(bool active)
+        {
+            isActive = active;
+            if (active) timer.Start();
+            else timer.Stop();
+        }
+
+        private async void Timer_Tick(object? sender, EventArgs e)
 		{
+            if (!isActive || isPolling) return;
+            isPolling = true;
+            try
+            {
 			if (timer != null)
 			{
 				timer.Interval = TimeSpan.FromSeconds(SettingsModel.Instance.SelectedRefreshInterval);
 			}
 
 			// --- Update CPU Temperature ---
-			var cpuTemperatures = Monitor.Instance.GetCPUTemp();
+			var cpuTemperatures = await Task.Run(() => Monitor.Instance.GetCPUTemp());
 			float? currentCpuTemp = null;
 			if (cpuTemperatures.Any())
 			{
@@ -92,10 +107,11 @@ namespace PC_HardwareMonitoring.ViewModels.Tabs
 					}
 				}
 			}
-			UpdateHistory(cpuTemperatureHistory, currentCpuTemp ?? 0);
+			currentCpuTemp ??= cpuTemperatures.FirstOrDefault(s => s.Value.HasValue)?.Value;
+			UpdateHistory(cpuTemperatureHistory, currentCpuTemp);
 
 			// --- Update GPU Temperature ---
-			var gpuTemperatures = Monitor.Instance.GetGPUTemp();
+			var gpuTemperatures = await Task.Run(() => Monitor.Instance.GetGPUTemp());
 			float? currentGpuTemp = null;
 			if (gpuTemperatures.Any())
 			{
@@ -108,7 +124,7 @@ namespace PC_HardwareMonitoring.ViewModels.Tabs
 					currentGpuTemp = gpuTemperatures.FirstOrDefault(s => s.Value.HasValue)?.Value;
 				}
 			}
-			UpdateHistory(gpuTemperatureHistory, currentGpuTemp ?? 0);
+			UpdateHistory(gpuTemperatureHistory, currentGpuTemp);
 
 			// --- Update Labels ---
 			timeStampCounter++;
@@ -116,11 +132,17 @@ namespace PC_HardwareMonitoring.ViewModels.Tabs
 			chartLabels.Add(timeStampCounter.ToString());
 
 			// --- Update Charts ---
-			CpuTemperatureChart.UpdateData(new List<double>(cpuTemperatureHistory), new List<string>(chartLabels));
-			GpuTemperatureChart.UpdateData(new List<double>(gpuTemperatureHistory), new List<string>(chartLabels));
-		}
+			CpuTemperatureChart.UpdateData(new List<double?>(cpuTemperatureHistory), new List<string>(chartLabels));
+			GpuTemperatureChart.UpdateData(new List<double?>(gpuTemperatureHistory), new List<string>(chartLabels));
 
-		private void UpdateHistory(List<double> history, double newValue)
+            }
+            finally
+            {
+                isPolling = false;
+            }
+        }
+
+		private void UpdateHistory(List<double?> history, double? newValue)
 		{
 			history.RemoveAt(0);
 			history.Add(newValue);

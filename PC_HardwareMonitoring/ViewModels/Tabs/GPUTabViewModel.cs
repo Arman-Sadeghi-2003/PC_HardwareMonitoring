@@ -1,4 +1,4 @@
-﻿/// <summary>
+/// <summary>
 /// ViewModel for the GPU tab, displaying GPU-related information.
 /// </summary>
 using Avalonia.Threading;
@@ -9,11 +9,12 @@ using PC_HardwareMonitoring.Tools.HW;
 using PC_HardwareMonitoring.ViewModels.Commons; // Added
 using System;                                   // Added for StringComparison
 using System.Collections.Generic;               // Added
-using System.Linq;                              // Added
+using System.Linq;
+using System.Threading.Tasks;                              // Added
 
 namespace PC_HardwareMonitoring.ViewModels.Tabs
 {
-	public partial class GPUTabViewModel : ViewModelBase
+	public partial class GPUTabViewModel : ViewModelBase, IActivePolling
 	{
 		/// <summary>
 		/// Gets or sets the GPU information.
@@ -38,7 +39,7 @@ namespace PC_HardwareMonitoring.ViewModels.Tabs
 
 		private DispatcherTimer timer;
 		private const int MaxDataPoints = 30; // Max points to display on the chart
-		private readonly List<double> gpuTemperatureHistory = new();
+		private readonly List<double?> gpuTemperatureHistory = new();
 		private readonly List<string> chartLabels = new();
 		private int timeStampCounter = 0;
 
@@ -52,12 +53,12 @@ namespace PC_HardwareMonitoring.ViewModels.Tabs
 			// Initialize history lists and labels
 			for (int i = 0; i < MaxDataPoints; i++)
 			{
-				gpuTemperatureHistory.Add(0); // Initialize with 0
+				gpuTemperatureHistory.Add(null); // No reading yet
 				chartLabels.Add((i + 1).ToString());
 			}
 
 			GPUTemperatureChart = new ChartViewModel(
-				new List<double>(gpuTemperatureHistory),
+				new List<double?>(gpuTemperatureHistory),
 				"GPU Temperature (°C)", // Chart Title
 				new List<string>(chartLabels),
 				"GPU Core Temperature"); // Series Name
@@ -65,7 +66,7 @@ namespace PC_HardwareMonitoring.ViewModels.Tabs
 			timer = new DispatcherTimer();
 			timer.Interval = System.TimeSpan.FromSeconds(SettingsModel.Instance.SelectedRefreshInterval);
 			timer.Tick += Timer_Tick;
-			timer.Start();
+
 		}
 
 		/// <summary>
@@ -73,15 +74,29 @@ namespace PC_HardwareMonitoring.ViewModels.Tabs
 		/// </summary>
 		/// <param name="sender">The source of the event.</param>
 		/// <param name="e">The <see cref="System.EventArgs"/> instance containing the event data.</param>
-		private void Timer_Tick(object? sender, System.EventArgs e)
+		private bool isActive;
+        private bool isPolling;
+
+        public void SetActive(bool active)
+        {
+            isActive = active;
+            if (active) timer.Start();
+            else timer.Stop();
+        }
+
+        private async void Timer_Tick(object? sender, System.EventArgs e)
 		{
+            if (!isActive || isPolling) return;
+            isPolling = true;
+            try
+            {
 			if (timer != null)
 			{
 				timer.Interval = System.TimeSpan.FromSeconds(SettingsModel.Instance.SelectedRefreshInterval);
 			}
 
 			// Update Temperature Chart
-			var gpuTempSensors = Monitor.Instance.GetGPUTemp(); // Still use this for focused temp chart
+			var gpuTempSensors = await Task.Run(() => Monitor.Instance.GetGPUTemp()); // Still use this for focused temp chart
 			float? currentGpuTempForChart = null;
 			if (gpuTempSensors.Any())
 			{
@@ -94,15 +109,15 @@ namespace PC_HardwareMonitoring.ViewModels.Tabs
 					currentGpuTempForChart = gpuTempSensors.FirstOrDefault(s => s.Value.HasValue)?.Value;
 				}
 			}
-			UpdateHistory(gpuTemperatureHistory, currentGpuTempForChart ?? 0);
+			UpdateHistory(gpuTemperatureHistory, currentGpuTempForChart);
 
 			timeStampCounter++;
 			chartLabels.RemoveAt(0);
 			chartLabels.Add(timeStampCounter.ToString());
-			GPUTemperatureChart.UpdateData(new List<double>(gpuTemperatureHistory), new List<string>(chartLabels));
+			GPUTemperatureChart.UpdateData(new List<double?>(gpuTemperatureHistory), new List<string>(chartLabels));
 
 			// Update other GPU Sensors
-			var gpuAllSensors = Monitor.Instance.GetGPUSensors();
+			var gpuAllSensors = await Task.Run(() => Monitor.Instance.GetGPUSensors());
 
 			var loadSensor = gpuAllSensors.FirstOrDefault(s => s.Name.Contains("Load", StringComparison.OrdinalIgnoreCase) && s.Name.Contains("Core"));
 			GpuLoad = loadSensor != null && loadSensor.Value.HasValue ? $"{loadSensor.Value:F1}%" : "N/A";
@@ -142,9 +157,15 @@ namespace PC_HardwareMonitoring.ViewModels.Tabs
 			{
 				GpuFanSpeed = "N/A";
 			}
-		}
 
-		private void UpdateHistory(List<double> history, double newValue)
+            }
+            finally
+            {
+                isPolling = false;
+            }
+        }
+
+		private void UpdateHistory(List<double?> history, double? newValue)
 		{
 			history.RemoveAt(0);
 			history.Add(newValue);

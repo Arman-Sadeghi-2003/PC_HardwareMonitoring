@@ -7,13 +7,16 @@
              xmlns:lvcore="clr-namespace:LiveChartsCore;assembly=LiveChartsCore"
              mc:Ignorable="d" d:DesignWidth="400" d:DesignHeight="400"
              x:Class="PC_HardwareMonitoring.Views.Commons.ChartView"
-             x:DataType="vm:ChartViewModel">
-  
-  <lvc:CartesianChart 
+             x:DataType="vm:ChartViewModel"
+             FlowDirection="LeftToRight"
+             Background="Transparent"
+             MinHeight="220">
+
+  <lvc:CartesianChart
+      FlowDirection="LeftToRight"
       Series="{Binding Series}"
-      AnimationsSpeed="00:00:1"
+      AnimationsSpeed="00:00:00.6"
       EasingFunction="{Binding Source={x:Static lvcore:EasingFunctions.PolinominalIn}}"
       ZoomMode="PanX"
       XAxes="{Binding XAxis}"/>
-  
 </UserControl>

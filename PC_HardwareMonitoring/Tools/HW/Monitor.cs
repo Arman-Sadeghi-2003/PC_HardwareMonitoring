@@ -1,9 +1,13 @@
-﻿using LibreHardwareMonitor.Hardware;
+using LibreHardwareMonitor.Hardware;
+using LibreHardwareMonitor.PawnIo;
 using PC_HardwareMonitoring.Infrastructure.NotificationManager;
 using PC_HardwareMonitoring.Models.CPU;
+using PC_HardwareMonitoring.Models.Settings;
 using PC_HardwareMonitoring.Tools.Global;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
+using System.Globalization;
 using System.Linq;
 using System.Management;
 using System.Text;
@@ -32,9 +36,12 @@ namespace PC_HardwareMonitoring.Tools.HW
 
 		#region Private Fields
 
-		private bool cpuTempSent = false;
-		private const int CPU_TEMP_THRESHOLD = 55;
+		private readonly object hardwareAccessLock = new();
+		public string? CpuTemperatureError { get; private set; }
+        private bool cpuTempSent = false;
+		private bool cpuUsageSent = false;
 		private const int CPU_USAGE_THRESHOLD = 55;
+		private const int WARNING_RECOVERY_MARGIN = 5;
 
 		#endregion
 
@@ -51,15 +58,26 @@ namespace PC_HardwareMonitoring.Tools.HW
 			try
 			{
 				var computer = CreateComputer(true, true, true, true, true, true, true);
-				computer.Open();
-				computer.Accept(new UpdateVisitor());
-
-				foreach (IHardware hardware in computer.Hardware)
+				lock (hardwareAccessLock)
 				{
-					AppendHardwareInfo(builder, hardware);
-				}
+				    var opened = false;
+				    try
+				    {
+				        computer.Open();
+				        opened = true;
+						computer.Accept(new UpdateVisitor());
 
-				computer.Close();
+						foreach (IHardware hardware in computer.Hardware)
+						{
+							AppendHardwareInfo(builder, hardware);
+						}
+
+				    }
+				    finally
+				    {
+				        if (opened) computer.Close();
+				    }
+				}
 			}
 			catch (Exception ex)
 			{
@@ -80,22 +98,33 @@ namespace PC_HardwareMonitoring.Tools.HW
 			try
 			{
 				var computer = CreateComputer(isMotherboardEnabled: true);
-				computer.Open();
-				foreach (var hardware in computer.Hardware)
+				lock (hardwareAccessLock)
 				{
-					if (hardware.HardwareType == HardwareType.Motherboard)
-					{
-						hardware.Update();
-						foreach (var sensor in hardware.Sensors)
+				    var opened = false;
+				    try
+				    {
+				        computer.Open();
+				        opened = true;
+						foreach (var hardware in computer.Hardware)
 						{
-							if (sensor.SensorType == SensorType.Temperature || sensor.SensorType == SensorType.Fan)
+							if (hardware.HardwareType == HardwareType.Motherboard)
 							{
-								sensorValues.Add(new SensorValue(sensor.Name, sensor.Value));
+								hardware.Update();
+								foreach (var sensor in hardware.Sensors)
+								{
+									if (sensor.SensorType == SensorType.Temperature || sensor.SensorType == SensorType.Fan)
+									{
+										sensorValues.Add(new SensorValue(sensor.Name, sensor.Value));
+									}
+								}
 							}
 						}
-					}
+				    }
+				    finally
+				    {
+				        if (opened) computer.Close();
+				    }
 				}
-				computer.Close();
 			}
 			catch (Exception ex)
 			{
@@ -114,26 +143,37 @@ namespace PC_HardwareMonitoring.Tools.HW
 			try
 			{
 				var computer = CreateComputer(isGpuEnabled: true);
-				computer.Open();
-				foreach (var hardware in computer.Hardware)
+				lock (hardwareAccessLock)
 				{
-					if (hardware.HardwareType == HardwareType.GpuAmd || hardware.HardwareType == HardwareType.GpuNvidia || hardware.HardwareType == HardwareType.GpuIntel)
-					{
-						hardware.Update();
-						foreach (var sensor in hardware.Sensors)
+				    var opened = false;
+				    try
+				    {
+				        computer.Open();
+				        opened = true;
+						foreach (var hardware in computer.Hardware)
 						{
-							if (sensor.SensorType == SensorType.Load ||
-								sensor.SensorType == SensorType.SmallData || // Often used for VRAM usage, check specific sensor names
-								sensor.SensorType == SensorType.Fan ||
-								sensor.SensorType == SensorType.Control) // GPU Core Control, GPU Memory Control %
+							if (hardware.HardwareType == HardwareType.GpuAmd || hardware.HardwareType == HardwareType.GpuNvidia || hardware.HardwareType == HardwareType.GpuIntel)
 							{
-								// Prefixing with hardware name to distinguish if multiple GPUs
-								sensorValues.Add(new SensorValue($"{hardware.Name} - {sensor.Name}", sensor.Value));
+								hardware.Update();
+								foreach (var sensor in hardware.Sensors)
+								{
+									if (sensor.SensorType == SensorType.Load ||
+										sensor.SensorType == SensorType.SmallData || // Often used for VRAM usage, check specific sensor names
+										sensor.SensorType == SensorType.Fan ||
+										sensor.SensorType == SensorType.Control) // GPU Core Control, GPU Memory Control %
+									{
+										// Prefixing with hardware name to distinguish if multiple GPUs
+										sensorValues.Add(new SensorValue($"{hardware.Name} - {sensor.Name}", sensor.Value));
+									}
+								}
 							}
 						}
-					}
+				    }
+				    finally
+				    {
+				        if (opened) computer.Close();
+				    }
 				}
-				computer.Close();
 			}
 			catch (Exception ex)
 			{
@@ -204,21 +244,53 @@ namespace PC_HardwareMonitoring.Tools.HW
 		public List<SensorValue> GetCPUTemp()
 		{
 			var sensorValues = new List<SensorValue>();
+			var temperatureSensorCount = 0;
+			CpuTemperatureError = null;
 
 			try
 			{
 				var computer = CreateComputer(isCpuEnabled: true);
-				computer.Open();
-				sensorValues = ProcessCPUTemperatureSensors(computer); // Modified to get list
-				computer.Close();
+				lock (hardwareAccessLock)
+				{
+				    var opened = false;
+				    try
+				    {
+				        computer.Open();
+				        opened = true;
+						sensorValues = ProcessCPUTemperatureSensors(computer, out temperatureSensorCount);
+				    }
+				    finally
+				    {
+				        if (opened) computer.Close();
+				    }
+				}
 			}
 			catch (Exception ex)
 			{
-				// Handle or log exception, return empty list or re-throw
-				Console.WriteLine($"Error retrieving CPU temperature: {ex.Message}");
+				CpuTemperatureError = $"CPU temperature unavailable: {ex.Message}";
+				Trace.WriteLine($"Error retrieving CPU temperature: {ex}");
 			}
+			if (sensorValues.Count == 0 && CpuTemperatureError == null)
+				CpuTemperatureError = temperatureSensorCount == 0
+					? "LibreHardwareMonitor found no CPU temperature sensors."
+					: $"LibreHardwareMonitor found {temperatureSensorCount} CPU temperature sensor(s), but none returned a readable value. {GetCpuTemperatureAccessHint()}";
 
 			return sensorValues;
+		}
+
+		private static string GetCpuTemperatureAccessHint()
+		{
+			try
+			{
+				return PawnIo.IsInstalled
+					? "PawnIO is installed; check that its driver is running and accessible."
+					: "PawnIO is not installed. Install it from LibreHardwareMonitor, then restart this app.";
+			}
+			catch (Exception ex)
+			{
+				Trace.WriteLine($"Unable to check PawnIO installation: {ex}");
+				return "Unable to check PawnIO installation; verify its driver is installed and accessible.";
+			}
 		}
 
 		/// <summary>
@@ -233,9 +305,20 @@ namespace PC_HardwareMonitoring.Tools.HW
 			try
 			{
 				var computer = CreateComputer(isCpuEnabled: true);
-				computer.Open();
-				sensorValues = ProcessCPUUsageSensors(computer); // Modified to get list
-				computer.Close();
+				lock (hardwareAccessLock)
+				{
+				    var opened = false;
+				    try
+				    {
+				        computer.Open();
+				        opened = true;
+						sensorValues = ProcessCPUUsageSensors(computer); // Modified to get list
+				    }
+				    finally
+				    {
+				        if (opened) computer.Close();
+				    }
+				}
 			}
 			catch (Exception ex)
 			{
@@ -319,9 +402,20 @@ namespace PC_HardwareMonitoring.Tools.HW
 			try
 			{
 				var computer = CreateComputer(isGpuEnabled: true);
-				computer.Open();
-				sensorValues = ProcessGPUTemperatureSensors(computer); // Modified to get list
-				computer.Close();
+				lock (hardwareAccessLock)
+				{
+				    var opened = false;
+				    try
+				    {
+				        computer.Open();
+				        opened = true;
+						sensorValues = ProcessGPUTemperatureSensors(computer); // Modified to get list
+				    }
+				    finally
+				    {
+				        if (opened) computer.Close();
+				    }
+				}
 			}
 			catch (Exception ex)
 			{
@@ -479,7 +573,7 @@ namespace PC_HardwareMonitoring.Tools.HW
 				builder.AppendLine($"\tSubhardware: {subhardware.Name}");
 				foreach (ISensor sensor in subhardware.Sensors)
 				{
-					builder.AppendLine($"\t\tSensor: {sensor.Name}, value: {sensor.Value}");
+					builder.AppendLine($"		Sensor: {sensor.Name}, value: {sensor.Value}");
 				}
 			}
 
@@ -564,25 +658,34 @@ namespace PC_HardwareMonitoring.Tools.HW
 		/// <summary>
 		/// Processes CPU temperature sensors and handles temperature warnings.
 		/// </summary>
-		private List<SensorValue> ProcessCPUTemperatureSensors(Computer computer)
+		private List<SensorValue> ProcessCPUTemperatureSensors(Computer computer, out int temperatureSensorCount)
 		{
 			var sensorValues = new List<SensorValue>();
+			temperatureSensorCount = 0;
 			foreach (var hardware in computer.Hardware)
 			{
 				if (hardware.HardwareType == HardwareType.Cpu)
-				{
-					hardware.Update();
-					foreach (var sensor in hardware.Sensors)
-					{
-						if (sensor.SensorType == SensorType.Temperature && (sensor.Name.Contains("Core") || sensor.Name.Contains("Package") || sensor.Name.Contains("CPU Total")))
-						{
-							sensorValues.Add(new SensorValue(sensor.Name, sensor.Value));
-							CheckTemperatureThreshold(sensor);
-						}
-					}
-				}
+					CollectCpuTemperatures(hardware, sensorValues, ref temperatureSensorCount);
 			}
 			return sensorValues;
+		}
+
+		private void CollectCpuTemperatures(IHardware hardware, List<SensorValue> sensorValues, ref int temperatureSensorCount)
+		{
+			hardware.Update();
+			foreach (var sensor in hardware.Sensors)
+			{
+				if (sensor.SensorType != SensorType.Temperature)
+					continue;
+				temperatureSensorCount++;
+				if (!sensor.Value.HasValue)
+					continue;
+
+				sensorValues.Add(new SensorValue(sensor.Name, sensor.Value));
+				CheckTemperatureThreshold(sensor);
+			}
+			foreach (var subHardware in hardware.SubHardware)
+				CollectCpuTemperatures(subHardware, sensorValues, ref temperatureSensorCount);
 		}
 
 		/// <summary>
@@ -736,7 +839,23 @@ namespace PC_HardwareMonitoring.Tools.HW
 		/// </summary>
 		private void CheckTemperatureThreshold(ISensor sensor)
 		{
-			if (sensor.Value >= CPU_TEMP_THRESHOLD && sensor.Name == "Core Max" && !cpuTempSent)
+			if (sensor.Name != "Core Max" || !sensor.Value.HasValue)
+			{
+				return;
+			}
+
+			var settings = SettingsModel.Instance;
+			var temperatureText = settings.SelectedWarningTemperature?.Replace("°C", "").Trim();
+			if (!int.TryParse(temperatureText, NumberStyles.Integer, CultureInfo.InvariantCulture, out var threshold))
+			{
+				return;
+			}
+
+			if (sensor.Value < threshold - WARNING_RECOVERY_MARGIN)
+			{
+				cpuTempSent = false;
+			}
+			else if (settings.ShowNotification && sensor.Value >= threshold && !cpuTempSent)
 			{
 				NotificationGenerator.Instance.ShowCPUTempWarning(App.MainTopLevel, sensor.Value ?? 0);
 				cpuTempSent = true;
@@ -748,10 +867,19 @@ namespace PC_HardwareMonitoring.Tools.HW
 		/// </summary>
 		private void CheckUsageThreshold(ISensor sensor)
 		{
-			if (sensor.Value >= CPU_USAGE_THRESHOLD && sensor.Name == "Core Max" && !cpuTempSent)
+			if (sensor.Name != "Core Max" || !sensor.Value.HasValue)
 			{
-				NotificationGenerator.Instance.ShowCPUTempWarning(App.MainTopLevel, sensor.Value ?? 0);
-				cpuTempSent = true;
+				return;
+			}
+
+			if (sensor.Value < CPU_USAGE_THRESHOLD - WARNING_RECOVERY_MARGIN)
+			{
+				cpuUsageSent = false;
+			}
+			else if (SettingsModel.Instance.ShowNotification && sensor.Value >= CPU_USAGE_THRESHOLD && !cpuUsageSent)
+			{
+				NotificationGenerator.Instance.ShowCPUUsageWarning(App.MainTopLevel, sensor.Value ?? 0);
+				cpuUsageSent = true;
 			}
 		}
 

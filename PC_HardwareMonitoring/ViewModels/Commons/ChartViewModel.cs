@@ -1,4 +1,4 @@
-﻿/// <summary>
+/// <summary>
 /// ViewModel for displaying charts.
 /// </summary>
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -38,12 +38,12 @@ namespace PC_HardwareMonitoring.ViewModels.Commons
 		/// <param name="seriesData">The data series for the chart.</param>
 		/// <param name="title">The title of the chart.</param>
 		/// <param name="axisLabel">The labels for the X-axis.</param>
-		public ChartViewModel(List<double> seriesData, string title, List<string> axisLabel, string seriesName = "Values")
+		public ChartViewModel(List<double?> seriesData, string title, List<string> axisLabel, string seriesName = "Values")
 		{
 			// Create a new line series with the provided data.
 			Series = new()
 			{
-				new LineSeries<double>()
+				new LineSeries<double?>()
 				{
 					Name = seriesName, // Added series name
 					Values = seriesData,
@@ -73,9 +73,9 @@ namespace PC_HardwareMonitoring.ViewModels.Commons
 		/// </summary>
 		/// <param name="newValues">The new list of values for the series.</param>
 		/// <param name="newLabels">The new list of labels for the X-axis.</param>
-		public void UpdateData(List<double> newValues, List<string> newLabels)
+		public void UpdateData(List<double?> newValues, List<string> newLabels)
 		{
-			if (Series.FirstOrDefault() is LineSeries<double> lineSeries)
+			if (Series.FirstOrDefault() is LineSeries<double?> lineSeries)
 			{
 				lineSeries.Values = newValues;
 			}

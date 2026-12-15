@@ -10,46 +10,47 @@
     x:DataType="vm:HomeViewModel"
     mc:Ignorable="d">
     <Grid>
-        <TabControl>
+        <TabControl SelectedIndex="{Binding SelectedTabIndex}" Padding="0">
             <TabControl.Styles>
                 <Style Selector="TabItem">
-                    <Setter Property="Margin" Value="10 0" />
-                    <Setter Property="CornerRadius" Value="5" />
-                    <Setter Property="Width" Value="150" />
-                    <Setter Property="FontSize" Value="16" />
+                    <Setter Property="Margin" Value="4,10" />
+                    <Setter Property="Padding" Value="18,8" />
+                    <Setter Property="MinWidth" Value="100" />
+                    <Setter Property="CornerRadius" Value="999" />
+                    <Setter Property="FontSize" Value="14" />
+                    <Setter Property="FontWeight" Value="SemiBold" />
+                    <Setter Property="Foreground" Value="{StaticResource TextMutedBrush}" />
                     <Setter Property="HorizontalContentAlignment" Value="Center" />
                     <Setter Property="VerticalContentAlignment" Value="Center" />
                 </Style>
-                <Style Selector="TabItem:pointerover">
-                    <Setter Property="FontWeight" Value="Bold" />
+                <Style Selector="TabItem /template/ Border#PART_SelectedPipe">
+                    <Setter Property="IsVisible" Value="False" />
                 </Style>
-                <!--  Style for the TabStrip to center the tabs  -->
+                <Style Selector="TabItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+                    <Setter Property="Background" Value="{StaticResource CardAltBrush}" />
+                    <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+                </Style>
+                <Style Selector="TabItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+                    <Setter Property="Background" Value="{StaticResource AccentBrush}" />
+                    <Setter Property="Foreground" Value="#0F1117" />
+                </Style>
                 <Style Selector="TabControl WrapPanel">
                     <Setter Property="HorizontalAlignment" Value="Center" />
                 </Style>
             </TabControl.Styles>
 
-            <!--  Home tab  -->
             <TabItem Header="{DynamicResource HomeTabTitle}">
                 <TransitioningContentControl Content="{Binding HomeTabVM}" />
             </TabItem>
-
-            <!--  CPU tab  -->
             <TabItem Header="{DynamicResource CPUTabTitle}">
                 <TransitioningContentControl Content="{Binding CPUTabVM}" />
             </TabItem>
-
-            <!--  GPU tab  -->
             <TabItem Header="{DynamicResource GPUTabTitle}">
                 <TransitioningContentControl Content="{Binding GPUTabVM}" />
             </TabItem>
-
-            <!--  RAM tab  -->
             <TabItem Header="{DynamicResource RAMTabTitle}">
                 <TransitioningContentControl Content="{Binding RAMTabVM}" />
             </TabItem>
-
-            <!--  Motherboard tab  -->
             <TabItem Header="{DynamicResource MotherboardTabTitle}">
                 <TransitioningContentControl Content="{Binding MotherboardTabVM}" />
             </TabItem>

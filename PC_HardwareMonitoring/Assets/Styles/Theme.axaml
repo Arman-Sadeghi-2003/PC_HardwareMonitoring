@@ -1,0 +1,91 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Styles.Resources>
+        <Color x:Key="BgColor">#0F1117</Color>
+        <Color x:Key="SidebarColor">#161923</Color>
+        <Color x:Key="CardColor">#1B1F2B</Color>
+        <Color x:Key="CardAltColor">#222736</Color>
+        <Color x:Key="BorderColor">#2C3245</Color>
+        <Color x:Key="AccentColor">#2DD4BF</Color>
+        <Color x:Key="TextColor">#E6E9F2</Color>
+        <Color x:Key="TextMutedColor">#8B93A7</Color>
+
+        <SolidColorBrush x:Key="BgBrush" Color="{StaticResource BgColor}" />
+        <SolidColorBrush x:Key="SidebarBrush" Color="{StaticResource SidebarColor}" />
+        <SolidColorBrush x:Key="CardBrush" Color="{StaticResource CardColor}" />
+        <SolidColorBrush x:Key="CardAltBrush" Color="{StaticResource CardAltColor}" />
+        <SolidColorBrush x:Key="BorderBrushSoft" Color="{StaticResource BorderColor}" />
+        <SolidColorBrush x:Key="AccentBrush" Color="{StaticResource AccentColor}" />
+        <SolidColorBrush x:Key="TextBrush" Color="{StaticResource TextColor}" />
+        <SolidColorBrush x:Key="TextMutedBrush" Color="{StaticResource TextMutedColor}" />
+    </Styles.Resources>
+
+    <Style Selector="Window">
+        <Setter Property="Background" Value="{StaticResource BgBrush}" />
+        <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+    </Style>
+    <Style Selector="TextBlock">
+        <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+    </Style>
+
+    <!-- Section title -->
+    <Style Selector="TextBlock.SectionTitle">
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+        <Setter Property="Margin" Value="4,12,0,2" />
+        <Setter Property="LetterSpacing" Value="0.8" />
+    </Style>
+    <Style Selector="TextBlock.Muted">
+        <Setter Property="Foreground" Value="{StaticResource TextMutedBrush}" />
+    </Style>
+    <Style Selector="TextBlock.BigValue">
+        <Setter Property="FontSize" Value="26" />
+        <Setter Property="FontWeight" Value="Bold" />
+    </Style>
+
+    <!-- Cards -->
+    <Style Selector="Border.Card, Border.InformationBorder">
+        <Setter Property="Background" Value="{StaticResource CardBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource BorderBrushSoft}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="12" />
+        <Setter Property="Padding" Value="16" />
+    </Style>
+    <Style Selector="Border.Tile">
+        <Setter Property="Background" Value="{StaticResource CardAltBrush}" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="Padding" Value="10,8" />
+        <Setter Property="Margin" Value="0,0,8,8" />
+        <Setter Property="Width" Value="230" />
+    </Style>
+    <Style Selector="Border.SensorItemBorder">
+        <Setter Property="Background" Value="{StaticResource CardBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource BorderBrushSoft}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="Padding" Value="12,8" />
+        <Setter Property="Margin" Value="0,0,0,6" />
+    </Style>
+    <Style Selector="Border.SensorItemBorder:pointerover">
+        <Setter Property="Background" Value="{StaticResource CardAltBrush}" />
+    </Style>
+    <!-- Sidebar -->
+    <Style Selector="Button.SidebarButton">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Padding" Value="8" />
+        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.SidebarButton:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{StaticResource CardAltBrush}" />
+    </Style>
+    <Style Selector="Button.SidebarButton:pressed /template/ ContentPresenter">
+        <Setter Property="Background" Value="{StaticResource BorderBrushSoft}" />
+    </Style>
+
+    <Style Selector="ComboBox">
+        <Setter Property="MinWidth" Value="220" />
+        <Setter Property="CornerRadius" Value="8" />
+    </Style>
+</Styles>

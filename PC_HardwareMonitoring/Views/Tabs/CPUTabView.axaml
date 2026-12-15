@@ -12,147 +12,59 @@
     x:DataType="vm:CPUTabViewModel"
     mc:Ignorable="d">
     <ScrollViewer>
-        <Grid RowDefinitions="auto auto auto *" RowSpacing="10">
-            <StackPanel
-                Margin="0,10,0,0"
-                HorizontalAlignment="Center"
-                Orientation="Horizontal"
-                Spacing="5">
-                <TextBlock VerticalAlignment="Center" Text="{DynamicResource SelectedCPUText}" />
-                <ComboBox ItemsSource="{Binding CPU_Models}" SelectedItem="{Binding Selected_CPU}" />
-            </StackPanel>
-            <Border
-                Grid.Row="1"
-                Height="150"
-                MaxHeight="150"
-                BorderBrush="White"
-                BorderThickness="1"
-                CornerRadius="10">
-                <ScrollViewer>
-                    <Grid
-                        ColumnDefinitions="* * *"
-                        RowDefinitions="auto auto auto auto auto auto auto"
-                        RowSpacing="5">
-                        <Grid.Styles>
-                            <Style Selector="TextBlock">
-                                <Setter Property="Padding" Value="8" />
-                            </Style>
-                        </Grid.Styles>
-                        <!--  row one  -->
-                        <TextBlock
-                            Grid.Row="0"
-                            Grid.Column="0"
-                            Inlines="{Binding CPU_Name}" />
-                        <TextBlock
-                            Grid.Row="0"
-                            Grid.Column="1"
-                            Inlines="{Binding CPU_Manufacturer}" />
-                        <TextBlock
-                            Grid.Row="0"
-                            Grid.Column="2"
-                            Inlines="{Binding CPU_Description}" />
-                        <!--  row two  -->
-                        <TextBlock
-                            Grid.Row="1"
-                            Grid.Column="0"
-                            Inlines="{Binding CPU_ProcessorId}" />
-                        <TextBlock
-                            Grid.Row="1"
-                            Grid.Column="1"
-                            Inlines="{Binding CPU_Architecture}" />
-                        <TextBlock
-                            Grid.Row="1"
-                            Grid.Column="2"
-                            Inlines="{Binding CPU_NumberOfCores}" />
-                        <!--  row three  -->
-                        <TextBlock
-                            Grid.Row="2"
-                            Grid.Column="0"
-                            Inlines="{Binding CPU_NumberOfLogicalProcessors}" />
-                        <TextBlock
-                            Grid.Row="2"
-                            Grid.Column="1"
-                            Inlines="{Binding CPU_MaxClockSpeed}" />
-                        <TextBlock
-                            Grid.Row="2"
-                            Grid.Column="2"
-                            Inlines="{Binding CPU_CurrentClockSpeed}" />
-                        <!--  row four  -->
-                        <TextBlock
-                            Grid.Row="3"
-                            Grid.Column="0"
-                            Inlines="{Binding CPU_SocketDesignation}" />
-                        <TextBlock
-                            Grid.Row="3"
-                            Grid.Column="1"
-                            Inlines="{Binding CPU_L2CacheSize}" />
-                        <TextBlock
-                            Grid.Row="3"
-                            Grid.Column="2"
-                            Inlines="{Binding CPU_L3CacheSize}" />
-                        <!--  row five  -->
-                        <TextBlock
-                            Grid.Row="4"
-                            Grid.Column="0"
-                            Inlines="{Binding CPU_ThreadCount}" />
-                        <TextBlock
-                            Grid.Row="4"
-                            Grid.Column="1"
-                            Inlines="{Binding CPU_Status}" />
-                        <TextBlock
-                            Grid.Row="4"
-                            Grid.Column="2"
-                            Inlines="{Binding CPU_VirtualizationEnabled}" />
-                        <!--  row six  -->
-                        <TextBlock
-                            Grid.Row="5"
-                            Grid.Column="0"
-                            Inlines="{Binding CPU_SecondLevelAddressTranslation}" />
-                        <TextBlock
-                            Grid.Row="5"
-                            Grid.Column="1"
-                            Inlines="{Binding CPU_DataWidth}" />
-                        <TextBlock
-                            Grid.Row="5"
-                            Grid.Column="2"
-                            Inlines="{Binding CPU_AddressWidth}" />
-                        <!--  row six  -->
-                        <TextBlock
-                            Grid.Row="6"
-                            Grid.Column="0"
-                            Inlines="{Binding CPU_Revision}" />
-                    </Grid>
-                </ScrollViewer>
+        <StackPanel Margin="16" Spacing="12">
+            <!-- Header -->
+            <Border Classes="Card">
+                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="24">
+                    <StackPanel Spacing="4">
+                        <TextBlock Classes="Muted" Text="{DynamicResource SelectedCPUText}" />
+                        <ComboBox ItemsSource="{Binding CPU_Models}" SelectedItem="{Binding Selected_CPU}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock Classes="Muted" Text="Power draw" />
+                        <TextBlock Classes="BigValue" Text="{Binding CpuPowerDraw}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" VerticalAlignment="Center" MaxWidth="260">
+                        <TextBlock Classes="Muted" Text="Temperature" />
+                        <TextBlock FontWeight="SemiBold" TextWrapping="Wrap" Text="{Binding CpuTemperatureStatus}" />
+                    </StackPanel>
+                </Grid>
             </Border>
 
-            <StackPanel
-                Grid.Row="2"
-                Margin="10,5,0,5"
-                Orientation="Horizontal"
-                Spacing="5">
-                <TextBlock FontWeight="Bold" Text="CPU Power Draw:" />
-                <TextBlock Text="{Binding CpuPowerDraw}" />
-            </StackPanel>
+            <!-- Specs -->
+            <TextBlock Classes="SectionTitle" Text="SPECIFICATIONS" />
+            <WrapPanel>
+                <Border Classes="Tile"><TextBlock TextWrapping="Wrap" Inlines="{Binding CPU_Name}" /></Border>
+                <Border Classes="Tile"><TextBlock TextWrapping="Wrap" Inlines="{Binding CPU_Manufacturer}" /></Border>
+                <Border Classes="Tile"><TextBlock TextWrapping="Wrap" Inlines="{Binding CPU_Description}" /></Border>
+                <Border Classes="Tile"><TextBlock TextWrapping="Wrap" Inlines="{Binding CPU_ProcessorId}" /></Border>
+                <Border Classes="Tile"><TextBlock TextWrapping="Wrap" Inlines="{Binding CPU_Architecture}" /></Border>
+                <Border Classes="Tile"><TextBlock TextWrapping="Wrap" Inlines="{Binding CPU_NumberOfCores}" /></Border>
+                <Border Classes="Tile"><TextBlock TextWrapping="Wrap" Inlines="{Binding CPU_NumberOfLogicalProcessors}" /></Border>
+                <Border Classes="Tile"><TextBlock TextWrapping="Wrap" Inlines="{Binding CPU_ThreadCount}" /></Border>
+                <Border Classes="Tile"><TextBlock TextWrapping="Wrap" Inlines="{Binding CPU_MaxClockSpeed}" /></Border>
+                <Border Classes="Tile"><TextBlock TextWrapping="Wrap" Inlines="{Binding CPU_CurrentClockSpeed}" /></Border>
+                <Border Classes="Tile"><TextBlock TextWrapping="Wrap" Inlines="{Binding CPU_SocketDesignation}" /></Border>
+                <Border Classes="Tile"><TextBlock TextWrapping="Wrap" Inlines="{Binding CPU_L2CacheSize}" /></Border>
+                <Border Classes="Tile"><TextBlock TextWrapping="Wrap" Inlines="{Binding CPU_L3CacheSize}" /></Border>
+                <Border Classes="Tile"><TextBlock TextWrapping="Wrap" Inlines="{Binding CPU_Status}" /></Border>
+                <Border Classes="Tile"><TextBlock TextWrapping="Wrap" Inlines="{Binding CPU_VirtualizationEnabled}" /></Border>
+                <Border Classes="Tile"><TextBlock TextWrapping="Wrap" Inlines="{Binding CPU_SecondLevelAddressTranslation}" /></Border>
+                <Border Classes="Tile"><TextBlock TextWrapping="Wrap" Inlines="{Binding CPU_DataWidth}" /></Border>
+                <Border Classes="Tile"><TextBlock TextWrapping="Wrap" Inlines="{Binding CPU_AddressWidth}" /></Border>
+                <Border Classes="Tile"><TextBlock TextWrapping="Wrap" Inlines="{Binding CPU_Revision}" /></Border>
+            </WrapPanel>
 
-            <Grid
-                Grid.Row="3"
-                Margin="5"
-                ColumnDefinitions="* *"
-                ColumnSpacing="2"
-                RowDefinitions="auto *"
-                RowSpacing="5">
-
-                <!--  Temperature  -->
-                <TransitioningContentControl Grid.Row="1" Content="{Binding CPU_Temperature}" />
-
-
-                <!--  Usage  -->
-                <TransitioningContentControl
-                    Grid.Row="1"
-                    Grid.Column="1"
-                    Content="{Binding CPU_Usage}" />
-
+            <!-- Live charts -->
+            <TextBlock Classes="SectionTitle" Text="LIVE MONITORING" />
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                <Border Classes="Card">
+                    <TransitioningContentControl MinHeight="260" Content="{Binding CPU_Temperature}" />
+                </Border>
+                <Border Grid.Column="1" Classes="Card">
+                    <TransitioningContentControl MinHeight="260" Content="{Binding CPU_Usage}" />
+                </Border>
             </Grid>
-        </Grid>
+        </StackPanel>
     </ScrollViewer>
 </UserControl>

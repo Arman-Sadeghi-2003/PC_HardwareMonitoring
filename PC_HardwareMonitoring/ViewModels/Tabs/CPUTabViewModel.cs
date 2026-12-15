@@ -1,4 +1,4 @@
-﻿/// <summary>
+/// <summary>
 /// ViewModel for the CPU tab, displaying CPU-related information and charts.
 /// </summary>
 using Avalonia.Controls;
@@ -18,17 +18,21 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Linq;
+using System.Threading.Tasks;
 
 namespace PC_HardwareMonitoring.ViewModels.Tabs
 {
-	public partial class CPUTabViewModel : ViewModelBase
+	public partial class CPUTabViewModel : ViewModelBase, IActivePolling
 	{
 		private readonly DispatcherTimer timer;
 		private const int MaxDataPoints = 30; // Max points to display on the chart
-		private readonly List<double> cpuTemperatureHistory = new();
-		private readonly List<double> cpuUsageHistory = new();
+		private readonly List<double?> cpuTemperatureHistory = new();
+		private readonly List<double?> cpuUsageHistory = new();
 		private readonly List<string> chartLabels = new();
 		private int timeStampCounter = 0;
+
+		[ObservableProperty]
+		private string? cpuTemperatureStatus;
 
 		/// <summary>
 		/// Gets or sets the collection of available CPU models.
@@ -213,20 +217,20 @@ namespace PC_HardwareMonitoring.ViewModels.Tabs
 			// Initialize history lists and labels
 			for (int i = 0; i < MaxDataPoints; i++)
 			{
-				cpuTemperatureHistory.Add(0); // Initialize with 0
-				cpuUsageHistory.Add(0);       // Initialize with 0
+				cpuTemperatureHistory.Add(null); // No reading yet
+				cpuUsageHistory.Add(null);       // No reading yet
 				chartLabels.Add((i + 1).ToString());
 			}
 
 			// Setup initial chart series
 			CPU_Temperature = new ChartViewModel(
-				new List<double>(cpuTemperatureHistory),
+				new List<double?>(cpuTemperatureHistory),
 				"CPU Temperature (°C)", // Chart Title
 				new List<string>(chartLabels),
 				"CPU Package Temp"); // Series Name
 
 			CPU_Usage = new ChartViewModel(
-				new List<double>(cpuUsageHistory),
+				new List<double?>(cpuUsageHistory),
 				"CPU Usage (%)", // Chart Title
 				new List<string>(chartLabels),
 				"CPU Total Usage"); // Series Name
@@ -234,7 +238,7 @@ namespace PC_HardwareMonitoring.ViewModels.Tabs
 			// Simulate update
 			timer.Interval = TimeSpan.FromSeconds(SettingsModel.Instance.SelectedRefreshInterval);
 			timer.Tick += Timer_Tick;
-			timer.Start();
+
 		}
 
 		/// <summary>
@@ -242,15 +246,30 @@ namespace PC_HardwareMonitoring.ViewModels.Tabs
 		/// </summary>
 		/// <param name="sender">The source of the event.</param>
 		/// <param name="e">The <see cref="EventArgs"/> instance containing the event data.</param>
-		private void Timer_Tick(object? sender, EventArgs e)
+		private bool isActive;
+        private bool isPolling;
+
+        public void SetActive(bool active)
+        {
+            isActive = active;
+            if (active) timer.Start();
+            else timer.Stop();
+        }
+
+        private async void Timer_Tick(object? sender, EventArgs e)
 		{
+            if (!isActive || isPolling) return;
+            isPolling = true;
+            try
+            {
 			if (timer != null)
 			{
 				timer.Interval = TimeSpan.FromSeconds(SettingsModel.Instance.SelectedRefreshInterval);
 			}
 
 			// --- Update CPU Temperature ---
-			var cpuTemperatures = Monitor.Instance.GetCPUTemp();
+			var cpuTemperatures = await Task.Run(() => Monitor.Instance.GetCPUTemp());
+			CpuTemperatureStatus = Monitor.Instance.CpuTemperatureError;
 			float? currentCpuTemp = null;
 
 			// Prioritize "CPU Package" or "CPU Total"
@@ -265,11 +284,12 @@ namespace PC_HardwareMonitoring.ViewModels.Tabs
 					currentCpuTemp = coreTemps.Average(s => s.Value.Value);
 				}
 			}
-			UpdateHistory(cpuTemperatureHistory, currentCpuTemp ?? 0); // Use 0 if no data
-			CPU_Temperature.UpdateData(new List<double>(cpuTemperatureHistory), new List<string>(chartLabels));
+			currentCpuTemp ??= cpuTemperatures.FirstOrDefault(s => s.Value.HasValue)?.Value;
+			UpdateHistory(cpuTemperatureHistory, currentCpuTemp);
+			CPU_Temperature.UpdateData(new List<double?>(cpuTemperatureHistory), new List<string>(chartLabels));
 
 			// --- Update CPU Usage & Power ---
-			var cpuSensors = Monitor.Instance.GetCPUUsage(); // This now includes Load and Power sensors
+			var cpuSensors = await Task.Run(() => Monitor.Instance.GetCPUUsage()); // This now includes Load and Power sensors
 			float? currentCpuUsage = null;
 			float? currentCpuPower = null;
 
@@ -284,8 +304,8 @@ namespace PC_HardwareMonitoring.ViewModels.Tabs
 					currentCpuUsage = coreUsages.Average(s => s.Value.Value);
 				}
 			}
-			UpdateHistory(cpuUsageHistory, currentCpuUsage ?? 0);
-			CPU_Usage.UpdateData(new List<double>(cpuUsageHistory), new List<string>(chartLabels));
+			UpdateHistory(cpuUsageHistory, currentCpuUsage);
+			CPU_Usage.UpdateData(new List<double?>(cpuUsageHistory), new List<string>(chartLabels));
 
 			// Process Power sensors for text display
 			var powerSensor = cpuSensors.FirstOrDefault(s => s.Name.Contains("Package Power", StringComparison.OrdinalIgnoreCase) || (s.Name.Contains("Power") && s.Name.Contains("CPU")));
@@ -302,9 +322,15 @@ namespace PC_HardwareMonitoring.ViewModels.Tabs
 			timeStampCounter++;
 			chartLabels.RemoveAt(0);
 			chartLabels.Add(timeStampCounter.ToString());
-		}
 
-		private void UpdateHistory(List<double> history, double newValue)
+            }
+            finally
+            {
+                isPolling = false;
+            }
+        }
+
+		private void UpdateHistory(List<double?> history, double? newValue)
 		{
 			history.RemoveAt(0);
 			history.Add(newValue);

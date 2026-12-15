@@ -1,5 +1,6 @@
 ﻿using Avalonia.Controls;
 using Avalonia.Controls.Notifications;
+using Avalonia.Threading;
 using PC_HardwareMonitoring.Infrastructure.GlobalEnums;
 
 namespace PC_HardwareMonitoring.Infrastructure.NotificationManager
@@ -37,6 +38,10 @@ namespace PC_HardwareMonitoring.Infrastructure.NotificationManager
 			=> generateNotification("CPU Temperature Warning!", " The CPU temperature has reached a critical level.\nTemperature: " + temperature.ToString()
 				, (byte)duration, NotificationType.Information, topLevel);
 
+		public void ShowCPUUsageWarning(TopLevel? topLevel, float usage, NotificationDurations duration = NotificationDurations.Long)
+			=> generateNotification("CPU Usage Warning!", "CPU usage has reached a high level.\nUsage: " + usage.ToString("F1") + "%"
+				, (byte)duration, NotificationType.Warning, topLevel);
+
 		public void ShowExceptionMessage(TopLevel? topLevel, string exMessage, NotificationDurations duration = NotificationDurations.Medium)
 			=> generateNotification("an Exception was thrown!", exMessage, (byte)duration, NotificationType.Information, topLevel);
 
@@ -50,9 +55,11 @@ namespace PC_HardwareMonitoring.Infrastructure.NotificationManager
 		/// <param name="topLevel">The top-level window to associate the notification with (can be null).</param>
 		private void generateNotification(string title, string message, byte seconds, NotificationType type, TopLevel? topLevel)
 		{
-			var notification = new Notification(title, message, type, TimeSpan.FromSeconds(seconds));
-
-			NotificationWindowGenerator.Instance.ShowNotification(notification, topLevel);
+			Dispatcher.UIThread.Post(() =>
+			{
+				var notification = new Notification(title, message, type, TimeSpan.FromSeconds(seconds));
+				NotificationWindowGenerator.Instance.ShowNotification(notification, topLevel);
+			});
 		}
 	}
 }

@@ -21,6 +21,7 @@ namespace PC_HardwareMonitoring.ViewModels
 		public MainWindowViewModel()
 		{
 			HomeVM = HomeViewModel.Instance;
+			HomeViewModel.Instance.SetActive(true);
 		}
 
 		/// <summary>
@@ -30,6 +31,7 @@ namespace PC_HardwareMonitoring.ViewModels
 		public void NavigateToHomeView()
 		{
 			HomeVM = HomeViewModel.Instance;
+			HomeViewModel.Instance.SetActive(true);
 		}
 
 		/// <summary>
@@ -38,6 +40,7 @@ namespace PC_HardwareMonitoring.ViewModels
 		[RelayCommand]
 		public void NavigateToSettingsView()
 		{
+			HomeViewModel.Instance.SetActive(false);
 			HomeVM = new SettingsViewModel();
 		}
 	}

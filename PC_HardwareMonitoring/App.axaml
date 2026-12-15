@@ -12,6 +12,7 @@
 
     <Application.Styles>
         <FluentTheme />
+        <StyleInclude Source="/Assets/Styles/Theme.axaml" />
         <StyleInclude Source="/Assets/Styles/ButtonStyles.axaml" />
         <Style Selector="CheckBox">
             <Setter Property="Cursor" Value="Hand" />

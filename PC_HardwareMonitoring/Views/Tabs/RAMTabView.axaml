@@ -9,9 +9,12 @@
     d:DesignWidth="800"
     x:DataType="vm:RAMTabViewModel"
     mc:Ignorable="d">
-    <ScrollViewer Margin="10">
-        <Border Classes="InformationBorder">
-            <TextBlock Text="{Binding RamInfos}" TextWrapping="Wrap" />
-        </Border>
+    <ScrollViewer>
+        <StackPanel Margin="16" Spacing="8">
+            <TextBlock Classes="SectionTitle" Text="MEMORY" />
+            <Border Classes="InformationBorder">
+                <TextBlock Text="{Binding RamInfos}" TextWrapping="Wrap" />
+            </Border>
+        </StackPanel>
     </ScrollViewer>
 </UserControl>

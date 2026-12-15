@@ -10,96 +10,98 @@
     x:DataType="vm:SettingsViewModel"
     mc:Ignorable="d">
 
-  <UserControl.Styles>
-    <Style Selector="TextBlock.content">
-      <Setter Property="Margin" Value="0,0,5,0" />
-      <Setter Property="Width" Value="270" />
-      <Setter Property="VerticalAlignment" Value="Center" />
-    </Style>
-  </UserControl.Styles>
+    <UserControl.Styles>
+        <Style Selector="Grid.SettingRow">
+            <Setter Property="Margin" Value="0,6" />
+        </Style>
+        <Style Selector="Grid.SettingRow ComboBox">
+            <Setter Property="MinWidth" Value="180" />
+            <Setter Property="HorizontalAlignment" Value="Right" />
+        </Style>
+        <Style Selector="Grid.SettingRow ToggleSwitch">
+            <Setter Property="HorizontalAlignment" Value="Right" />
+        </Style>
+        <Style Selector="Separator.Line">
+            <Setter Property="Background" Value="{StaticResource BorderBrushSoft}" />
+            <Setter Property="Height" Value="1" />
+            <Setter Property="Margin" Value="0,4" />
+        </Style>
+    </UserControl.Styles>
 
-  <ScrollViewer>
-    <Grid RowDefinitions="50 auto auto">
-      <CheckBox
-          x:Name="advCheckBox"
-          HorizontalAlignment="Center"
-          Content="{DynamicResource AdvanceSettingsCheckBox}" />
-      <Grid Grid.Row="1" RowDefinitions="auto *">
-        <TextBlock
-            Margin="10,5"
-            FontSize="20"
-            FontWeight="Bold"
-            Text="{DynamicResource GeneralSettingsTitle}" />
+    <ScrollViewer>
+        <StackPanel Margin="24" Spacing="16" MaxWidth="720" HorizontalAlignment="Stretch">
 
-        <Grid
-            Grid.Row="1"
-            Margin="20"
-            VerticalAlignment="Top">
-          <StackPanel Spacing="10">
-            <StackPanel Orientation="Horizontal">
-              <TextBlock
-                  Classes="content"
-                  Text="{DynamicResource RunAsStartupText}" />
-              <ToggleSwitch
-                  IsChecked="{Binding RunAsStartup}"
-                  OffContent="{DynamicResource RunAsStartupOffText}"
-                  OnContent="{DynamicResource RunAsStartupOnText}"
-                  VerticalAlignment="Center" />
-            </StackPanel>
-            <StackPanel Orientation="Horizontal">
-              <TextBlock
-                  Classes="content"
-                  Text="{DynamicResource LanguageText}" />
-              <ComboBox ItemsSource="{Binding Languages}"
-                        SelectedItem="{Binding SelectedLanguage}"
-                        CornerRadius="5" />
-            </StackPanel>
-            <StackPanel Orientation="Horizontal">
-              <TextBlock
-                  Classes="content"
-                  Text="{DynamicResource ShowNotificationText}" />
-              <ToggleSwitch
-                  IsChecked="{Binding ShowNotification}"
-                  OffContent="{DynamicResource ShowNotificationOffText}"
-                  OnContent="{DynamicResource ShowNotificationOnText}"
-                  VerticalAlignment="Center" />
-            </StackPanel>
-            <StackPanel Orientation="Horizontal" IsVisible="{Binding ShowNotification}">
-              <TextBlock
-                  Classes="content"
-                  Text="{DynamicResource WarningTemperatureText}" />
-              <ComboBox ItemsSource="{Binding Temperatures}"
-                        SelectedItem="{Binding SelectedTemperature}"
-                        CornerRadius="5" />
-            </StackPanel>
-          </StackPanel>
-        </Grid>
-      </Grid>
-      <Grid
-          Grid.Row="2"
-          IsVisible="{Binding ElementName=advCheckBox, Path=IsChecked}"
-          RowDefinitions="auto *">
-        <TextBlock
-            Margin="10,5"
-            FontSize="20"
-            FontWeight="Bold"
-            Text="{DynamicResource AdvanceSettingsTitle}" />
-        <Grid
-           Grid.Row="1"
-           Margin="20"
-           VerticalAlignment="Top">
-          <StackPanel Spacing="10">
-            <StackPanel Orientation="Horizontal">
-              <TextBlock
-                  Classes="content"
-                  Text="{DynamicResource RefreshIntervalText}" />
-              <ComboBox ItemsSource="{Binding Intervals}"
-                        SelectedItem="{Binding SelectedInterval}"
-                        CornerRadius="5" />
-            </StackPanel>
-          </StackPanel>
-        </Grid>
-      </Grid>
-    </Grid>
-  </ScrollViewer>
+            <!-- Header -->
+            <Grid ColumnDefinitions="*,Auto">
+                <TextBlock FontSize="22" FontWeight="Bold" Text="Settings" VerticalAlignment="Center" />
+                <CheckBox
+                    x:Name="advCheckBox"
+                    Grid.Column="1"
+                    Content="{DynamicResource AdvanceSettingsCheckBox}" />
+            </Grid>
+
+            <!-- General -->
+            <Border Classes="Card">
+                <StackPanel>
+                    <TextBlock Classes="SectionTitle" Margin="0,0,0,8"
+                               Text="{DynamicResource GeneralSettingsTitle}" />
+
+                    <Grid Classes="SettingRow" ColumnDefinitions="*,Auto">
+                        <TextBlock VerticalAlignment="Center" TextWrapping="Wrap"
+                                   Text="{DynamicResource RunAsStartupText}" />
+                        <ToggleSwitch Grid.Column="1"
+                                      IsChecked="{Binding RunAsStartup}"
+                                      OffContent="{DynamicResource RunAsStartupOffText}"
+                                      OnContent="{DynamicResource RunAsStartupOnText}" />
+                    </Grid>
+                    <Separator Classes="Line" />
+
+                    <Grid Classes="SettingRow" ColumnDefinitions="*,Auto">
+                        <TextBlock VerticalAlignment="Center" TextWrapping="Wrap"
+                                   Text="{DynamicResource LanguageText}" />
+                        <ComboBox Grid.Column="1"
+                                  ItemsSource="{Binding Languages}"
+                                  SelectedItem="{Binding SelectedLanguage}" />
+                    </Grid>
+                    <Separator Classes="Line" />
+
+                    <Grid Classes="SettingRow" ColumnDefinitions="*,Auto">
+                        <TextBlock VerticalAlignment="Center" TextWrapping="Wrap"
+                                   Text="{DynamicResource ShowNotificationText}" />
+                        <ToggleSwitch Grid.Column="1"
+                                      IsChecked="{Binding ShowNotification}"
+                                      OffContent="{DynamicResource ShowNotificationOffText}"
+                                      OnContent="{DynamicResource ShowNotificationOnText}" />
+                    </Grid>
+
+                    <StackPanel IsVisible="{Binding ShowNotification}">
+                        <Separator Classes="Line" />
+                        <Grid Classes="SettingRow" ColumnDefinitions="*,Auto">
+                            <TextBlock VerticalAlignment="Center" TextWrapping="Wrap"
+                                       Text="{DynamicResource WarningTemperatureText}" />
+                            <ComboBox Grid.Column="1"
+                                      ItemsSource="{Binding Temperatures}"
+                                      SelectedItem="{Binding SelectedTemperature}" />
+                        </Grid>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- Advanced -->
+            <Border Classes="Card"
+                    IsVisible="{Binding #advCheckBox.IsChecked}">
+                <StackPanel>
+                    <TextBlock Classes="SectionTitle" Margin="0,0,0,8"
+                               Text="{DynamicResource AdvanceSettingsTitle}" />
+                    <Grid Classes="SettingRow" ColumnDefinitions="*,Auto">
+                        <TextBlock VerticalAlignment="Center" TextWrapping="Wrap"
+                                   Text="{DynamicResource RefreshIntervalText}" />
+                        <ComboBox Grid.Column="1"
+                                  ItemsSource="{Binding Intervals}"
+                                  SelectedItem="{Binding SelectedInterval}" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
 </UserControl>
