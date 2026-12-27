@@ -1,6 +1,6 @@
 # 🔧 PC Hardware Monitor
 
-A cross-platform PC hardware monitoring application built using **C#**, **Avalonia UI**, and **MVVM** pattern. This tool helps visualize real-time system metrics such as CPU, GPU, RAM, and Motherboard details — complete with live charts, animations, and in-app notifications.
+A Windows PC hardware monitoring application built using **C#**, **Avalonia UI**, and **MVVM** pattern. This tool helps visualize real-time system metrics such as CPU, GPU, RAM, and Motherboard details — with live charts and in-app notifications.
 
 ---
 
@@ -21,12 +21,12 @@ A cross-platform PC hardware monitoring application built using **C#**, **Avalon
 
 | Tab          | Key Features                                                                 |
 |--------------|-------------------------------------------------------------------------------|
-| **Home**     | - CPU & GPU Temp and Usage<br/>- RAM Usage<br/>- Live Charts & Stats         |
+| **Home**     | - CPU & GPU temperature history<br/>- Live charts         |
 | **CPU**      | - Core Usage<br/>- Clock Speeds<br/>- Power & Temp Monitoring                |
 | **GPU**      | - Temperature<br/>- Memory Usage<br/>- Load & Fan Speeds                     |
-| **RAM**      | - Used vs Available Memory<br/>- RAM Type & Speed<br/>- Live Usage Chart     |
+| **RAM**      | - Installed memory module details<br/>- RAM type and speed     |
 | **Motherboard** | - Board Temps<br/>- Fan Speeds<br/>- BIOS & Vendor Info                   |
-| **Settings** | - Theme Switcher<br/>- Refresh Interval<br/>- Threshold Alerts<br/>- Run As Startup<br/>- Notification<br/>- Language|
+| **Settings** | - Refresh interval<br/>- Temperature threshold and notifications<br/>- Language<br/>- Startup preference (registration not implemented)|
 
 ---
 
@@ -43,8 +43,15 @@ A cross-platform PC hardware monitoring application built using **C#**, **Avalon
 
 ## 🔌 Architecture
 
-- `Services/` → Singleton services to fetch hardware data (CPU, GPU, RAM...)
+- `Tools/HW/Monitor.cs` → Hardware queries and sensor readings
 - `ViewModels/` → MVVM-compliant ViewModels for UI logic
 - `Views/` → Avalonia Views with DataContext binding
 - `Models/` → Hardware data and chart models
-- `Helpers/` → Utility functions, chart converters, extensions
+- `Tools/` → Monitoring and localization helpers
+
+
+## Documentation
+
+- [Project overview](docs/project-overview.md)
+- [Changelog](docs/CHANGELOG.md)
+- [Issues and features](docs/issues-bugs-features.md)

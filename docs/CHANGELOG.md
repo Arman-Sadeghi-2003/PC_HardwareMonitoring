@@ -1,4 +1,10 @@
-# Changes log
+# Changelog
+
+## Unreleased
+
+- Renamed agent guidance to `AGENTS.md` and bounded routine exploration and validation.
+- Renamed the changelog to `docs/CHANGELOG.md`, corrected README feature claims and synchronized CPU warning documentation with the implementation.
+- Clarified issue verification wording without changing issue IDs or statuses.
 
 ## 1.0.0.0
 

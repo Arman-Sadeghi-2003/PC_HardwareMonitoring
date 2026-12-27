@@ -1,6 +1,6 @@
 # Issues, bugs, and features
 
-These findings come from source review and have not been reproduced at runtime. `Open` means no fix is present in the reviewed source; `Proposed` means functionality is requested by the current UI but not implemented. Priorities reflect likely user impact. Paths are relative to the repository root.
+This register includes source-review findings and reported runtime failures. Fixed entries describe source changes; device-specific runtime verification may still be pending. `Open` means no fix is present in the reviewed source; `Proposed` means functionality is requested by the current UI but not implemented. Priorities reflect likely user impact. Paths are relative to the repository root.
 
 ## Bugs
 
