@@ -28,7 +28,7 @@ The charts use LiveChartsCore and keep a rolling history of 30 samples. Only the
 
 `SettingsModel` holds language, refresh interval, startup, notification, and warning temperature selections. `FileSerializer` persists it as XML at `%LOCALAPPDATA%/PC_HW_Monitoring (AILC)/Setting.hwmAILC`; a missing or unreadable file falls back to default settings. Changes in the Settings view are saved immediately.
 
-The window displays a greeting notification when loaded. The monitor can also issue a CPU temperature warning when a `Core Max` sensor reaches its hard-coded threshold of 55 °C; the same notification path is used by a CPU usage check. The warning temperature selection and notification toggle are saved, but the monitor does not currently consult them. The startup toggle is also saved, but this repository contains no startup registration behavior.
+The window displays a greeting notification when loaded. The monitor respects the notification toggle and selected CPU temperature threshold. CPU usage warnings use a separate alert state and a fixed 55% threshold. Both alerts rearm after readings recover by more than five units. The startup toggle is also saved, but this repository contains no startup registration behavior.
 
 ## Build and run
 
